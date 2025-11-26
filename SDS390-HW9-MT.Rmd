@@ -1,0 +1,190 @@
+---
+title: "SDS390-HW9-MT"
+author: "My My Tran"
+date: "2024-04-18"
+output: html_document
+---
+
+**Problem 1** (ACD 4.3). The Great Plains region of the United States usually has a number of tornadoes during the non-winter months. Groups of scientists, called storm chasers, travel throughout the region when thunderstorms are expected in the hopes of encountering a tornado and taking various measurements on it. The file stormchaser.csv on Moodle contains the number of tornadoes encountered on 69 12-hour long storm chases during 1999–2004 for one particular storm chaser. Using these data, do the following:
+
+**(a) Create an exploratory plot of the data and comment on what you observe. Does zero inflation appear to be a problem?**
+
+From the boxplot and barplot of the raw data, we can see that majority of the observations of thunderstorms encountered 0 tornadoes. This means that zero inflation appears to be a problem as there are more zero counts in the data than one would expect under a Poisson model.
+
+```{r}
+library(readr)
+library(tidyverse)
+library(broom)
+library(pscl)
+stormchaser <- read_csv("stormchaser.csv")
+```
+
+```{r}
+ggplot(data=stormchaser, aes(x=Observation, y=tornadoes)) +
+  geom_boxplot() + 
+  ggtitle("Tornadoes encountered on storm chases during 1999–2004") +
+  theme_minimal()
+```
+```{r}
+ggplot(data=stormchaser, aes(x=tornadoes)) +
+  geom_bar() + 
+  ggtitle("Tornadoes encountered on storm chases during 1999–2004") +
+  theme_minimal()
+```
+
+**(b) There are many different kinds of thunderstorms, but storm chasers specifically seek those that seem to have the potential for tornadic development. With this in mind, describe what the parameter pi represents in the zero-inflated Poisson (ZIP) model.**
+
+The parameter pi represents the probability of thunderstorms (proportion of thunderstorms) that do not become or result in tornadoes. A zero-inflated Poisson (ZIP) model addresses the presence of extra zeroes in the data.
+
+**(c) Fit a ZIP model using only an intercept for both the count and zero-inflated portions. Interpret and provide 95% confidence intervals for each of these parameters.**
+
+Fitting a ZIP model, the intercept for the count portion represents the average number of tornadoes that result or occur from thunderstorms (that storm chasers seek) is 0.4077. We are 95% confident that the true average count of tornadoes that occur from thunderstorms that storm chasers observe is between -0.074 and 0.89. tornadoes for each chase. 
+
+The intercept for the zero-inflated portion represents the odds of observing zero tornadoes from thunderstorms that storm chasers seek is e^(0.9467), meaning the odds of observing excess zeros being 2.577. We are 95% confident that the true odds of a storm chaser observing zeros tornadoes from the thunderstorm is between 0.262 and 1.63.
+
+```{r}
+stormchaser.zip <- zeroinfl(tornadoes ~ 1 | 1, data = stormchaser)
+summary(stormchaser.zip)
+
+exp(0.9467)
+stormchaser.count <- glm(tornadoes ~ 1, data = stormchaser, family = poisson)
+
+confint(stormchaser.count, level = 0.95)
+confint(stormchaser.zip, level = 0.95)
+
+```
+**Problem 2** (U.S. National Medical Expenditure Survey). The dataset NMES1988 in the AER package contains information on a sample of individuals over the age of 65 who are covered by Medicare; it sees to assess the demand for health care through physician office visits, outpatient visits, ER visits, hospital stays,
+etc. The data can be accessed using the code below, and more information on the data can be found in the help pages for the AER package.
+
+```{r}
+library(AER) 
+data(NMES1988) 
+```
+
+**(a) Show through graphical means that there are more respondents with 0 recorded physician office visits (visits) than might be expected under a Poisson model.**
+
+Here we can see a right-skewed distribution, with a lot of respondents with 0 recorded physician office visits.
+
+```{r}
+ggplot(data=NMES1988, aes(x=visits)) +
+  geom_bar() + 
+  ggtitle("Recorded physician office visits for individuals over 65 covered by Medicare") +
+  theme_minimal()
+```
+
+**(b) Fit a ZIP model for the number of physician office visits using the number of chronic conditions (chronic), their self-perceived health status (health, stored as a factor variable), and an indicator of whether they are covered by private insurance (insurance) as predictors for the Poisson count model, and chronic and insurance as predictors for the binary (zero-inflation) part of the model. Then, provide interpretations in context for the following model parameters:**
+
+The coefficient for chronic in the Poisson part of the model.
+
+For each one unit increase in chronic condition, there is an 11% increase in the number of physician office visits.
+
+The coefficient for poor health in the Poisson part of the model.
+
+For each one unit increase in poor health, there is an 29% increase in the number of physician office visits.
+
+The intercept in the zero-inflation (logistic) part of the model.
+
+The intercept is -0.37426, and e^(-0.37426) = 0.688 represents the odds of individuals who do not visit physician offices for individuals with zero visits are higher.
+
+The coefficient for insurance in zero-inflation (logistic) part of the model.
+
+The odds are e^(-0.88314) = 0.41. The odds that an individual with medical insurance has 41% higher odds of visiting physician offices than those without medical insurance who visit physician offices.
+
+
+```{r}
+NMES1988.zip <- zeroinfl(visits ~ chronic + as.factor(health) + insurance | chronic + insurance, data = NMES1988)
+summary(NMES1988.zip)
+```
+```{r}
+exp(-0.37426)
+exp(-0.88314)
+```
+
+
+**Problem 3** (ACD 5.23 and 5.36). The horseshoecrabs.csv file on Moodle provides data on the social behavior of horseshoe crabs. Each observation corresponds to one female crab. The response variable is Sat, the number of “satellite” males in her vicinity. Physical measurements of the female—namely Color (a four-level categorical variable), Spine (a three-level categorical variable), Width (measured in cm) and Weight (measured in kg)—are exposures.
+
+**(a) Fit a Poisson regression model with a log link using all four explanatory variables in linear form (i.e., do not consider interactions or polynomial terms). Test the significance of each of the four variables individually and summarize the results of your hypothesis tests.**
+
+The fitted Poisson regression model is log{u(x_i)} = −0.35722+(−0.26491* Color2 + −0.51374* Color3+ −0.53126 * Color4 - 0.15044 * Spine2 + 0.08742 * Spine3 + 0.01651 * Width + 0.49712 * Weight. Testing significance using the Likelihood Ratio Tests, the variables that were significant were color (p=0.02619) and weight (p=0.00792) since the p-values were less than our alpha of 0.05.
+
+```{r}
+horseshoecrabs <- read_csv("horseshoecrabs.csv")
+```
+
+```{r}
+horseshoecrabs.model <- glm(Sat ~ as.factor(Color) + as.factor(Spine) + Width + Weight, data = horseshoecrabs, family = poisson(link = "log"))
+summary(horseshoecrabs.model)
+```
+```{r}
+reduced_model_color <- glm(Sat ~ as.factor(Spine) + Width + Weight, data = horseshoecrabs, family = poisson(link = "log"))
+anova(reduced_model_color, horseshoecrabs.model, test = "Chisq")
+
+reduced_model_spine <- glm(Sat ~ as.factor(Color) + Width + Weight, data = horseshoecrabs, family = poisson(link = "log"))
+anova(reduced_model_spine, horseshoecrabs.model, test = "Chisq")
+
+reduced_model_width <- glm(Sat ~ as.factor(Color) + Spine + Weight, data = horseshoecrabs, family = poisson(link = "log"))
+anova(reduced_model_width, horseshoecrabs.model, test = "Chisq")
+
+reduced_model_weight <- glm(Sat ~ as.factor(Color) + Spine + Width, data = horseshoecrabs, family = poisson(link = "log"))
+anova(reduced_model_weight, horseshoecrabs.model, test = "Chisq")
+
+
+```
+
+**(b) Extract the Pearson residuals, square them, sum them, and then divide by the residual degrees of freedom. What does this number mean?**
+
+After extracting the Pearson residuals, squaring them, summing them, and then dividing by the residual degrees of freedom, we have 3.235, meaning comparing the fitted to the observed, the model is not well fit to the data.
+
+```{r}
+
+residuals <- residuals(horseshoecrabs.model, type = "pearson")
+sum_square_residuals <- sum(residuals^2)
+
+residual_df <- df.residual(horseshoecrabs.model)
+chi_square <- sum_square_residuals / residual_df
+chi_square
+
+```
+
+**(c) Create a residuals versus fitted values plots and summarize any problems you identify with the model.**
+
+Looking at the residuals versus fitted values plot, the points are not evenly scattered at y = 0. There appears to be a pattern of points mainly between -1 and 1.75 on the x-axis, and a kind of negative slope/line of horizontal points that shifts up the y-axis. 
+
+```{r}
+horseshoecrabs.model |> augment() |> ggplot(aes(x = .fitted, y = .resid)) + geom_point() + geom_hline(yintercept = 0, col = "red") + theme_bw()
+```
+
+**(d) Would it be valid to use the deviance to conduct a formal goodness-of-fit test for these data? If so, conduct the goodness-of-fit test and interpret your results in context. If not, explain why not.**
+
+No, it is not valid to use the deviance to conduct a formal goodness-of-fit test for these data. We saw from the residual plot that the data is not a good fit, however to conduct a formal goodness-of-fit test, we have to confirm that the predicted mean counts are sufficiently large for the test to be valid (ie mean is greater than 5.) Extracting the predicted mean counts, we have a value of 0.0462. 
+
+```{r}
+# Extracting the predicted mean counts
+pred <- horseshoecrabs.model |> augment(type.predict = "response")
+mean(pred$.fitted > 5) 
+```
+
+
+**(e) Fit a quasi-Poisson model to the data and test each of the four variables again. How do the results compare to those from part (a)?**
+
+The results differ from those in part (a) because from fitting the quasi-Poisson models and conducting Likelihood ratio tests, we found that none of the variables were significant (all p-values were greater than 0.05).
+
+```{r}
+quasipoisson.glm <- glm(Sat ~ as.factor(Color) + as.factor(Spine) + Width + Weight, data = horseshoecrabs, family = quasipoisson) 
+summary(quasipoisson.glm)
+```
+
+```{r}
+reduced_model_color_quasi <- glm(Sat ~ as.factor(Spine) + Width + Weight, data = horseshoecrabs, family = quasipoisson)
+anova(reduced_model_color_quasi, quasipoisson.glm, test = "Chisq")
+
+reduced_model_spine_quasi <- glm(Sat ~ as.factor(Color) + Width + Weight, data = horseshoecrabs, family = quasipoisson)
+anova(reduced_model_spine_quasi, quasipoisson.glm, test = "Chisq")
+
+reduced_model_width_quasi <- glm(Sat ~ as.factor(Color) + Spine + Weight, data = horseshoecrabs, family = quasipoisson)
+anova(reduced_model_width_quasi, quasipoisson.glm, test = "Chisq")
+
+reduced_model_weight_quasi <- glm(Sat ~ as.factor(Color) + Spine + Width, data = horseshoecrabs, family = quasipoisson)
+anova(reduced_model_weight_quasi, quasipoisson.glm, test = "Chisq")
+
+```
